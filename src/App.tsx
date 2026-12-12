@@ -44,7 +44,7 @@ export function App() {
                   <span className="bg-gradient-to-r from-[#38BDF8] via-[#7DD3FC] to-[#D4B475] bg-clip-text text-transparent">
                     AI Systems
                   </span>{" "}
-                  &amp; 3D Full-Stack Software.
+                  &amp; Revolutionary Software
                 </h1>
 
                 <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg">

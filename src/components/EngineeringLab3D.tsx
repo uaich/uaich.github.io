@@ -42,19 +42,19 @@ const LAB_METADATA: Record<
   },
   moim: {
     badge: "RENDER 02 // MOIM 3D CARPOOL",
-    title: "3D Cabin Topology & Route Arc",
+    title: "Koenigsegg Agera · 3D Cabin & Route",
     projectRef: "Inspired by MOIM (Three.js + Maps)",
     description:
-      "Low-poly 3D SUV cabin shell with interactive seat state geometry (driver, reserved, available) positioned along a parabolic campus pickup-to-dropoff route arc.",
+      "Sculpted Koenigsegg Agera hypercar with a wraparound fighter-jet glass canopy, dual bucket seat state telemetry, swan-neck rear wing, and a parabolic campus pickup-to-dropoff route arc.",
     telemetry: [
-      { key: "ENGINE", val: "Three.js + WebGL" },
-      { key: "CABIN STATE", val: "Driver + 2 Reserved + 4 Open" },
+      { key: "CHASSIS", val: "Koenigsegg Agera (WebGL)" },
+      { key: "CABIN STATE", val: "Driver + Open Passenger Seat" },
       { key: "ROUTING", val: "Geodesic Campus Polyline" },
     ],
     legend: [
-      { label: "Cabin Shell", color: "#38BDF8" },
-      { label: "Reserved Seat", color: "#D4B475" },
-      { label: "Open Seat", color: "#34D399" },
+      { label: "Agera Canopy", color: "#38BDF8" },
+      { label: "Open Passenger Seat", color: "#34D399" },
+      { label: "Carbon Aero & Gold Trim", color: "#D4B475" },
       { label: "Route Arc", color: "#A78BFA" },
     ],
   },
@@ -190,99 +190,283 @@ function buildMoimScene(root: THREE.Group): {
   update: (t: number) => void;
   setWireframe: (wire: boolean) => void;
 } {
-  const grid = new THREE.GridHelper(8, 16, 0x1e3a5f, 0x0f172a);
+  const grid = new THREE.GridHelper(8.5, 17, 0x1e3a5f, 0x0f172a);
   grid.position.y = -0.95;
   root.add(grid);
 
   const carGroup = new THREE.Group();
   const materials: THREE.MeshStandardMaterial[] = [];
 
-  // Chassis base
-  const chassisMat = new THREE.MeshStandardMaterial({
-    color: 0x0f172a,
-    metalness: 0.65,
-    roughness: 0.35,
+  // Gunmetal obsidian metallic paint vs dark matte carbon aero
+  const bodyMat = new THREE.MeshStandardMaterial({
+    color: 0x1e293b,
+    metalness: 0.78,
+    roughness: 0.22,
   });
-  materials.push(chassisMat);
-  const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.35, 4.1), chassisMat);
-  chassis.position.y = -0.35;
-  carGroup.add(chassis);
-
-  // Translucent glass cabin shell
-  const cabinMat = new THREE.MeshStandardMaterial({
+  const carbonMat = new THREE.MeshStandardMaterial({
+    color: 0x0b1120,
+    metalness: 0.45,
+    roughness: 0.52,
+  });
+  const goldTrimMat = new THREE.MeshStandardMaterial({
+    color: 0xd4b475,
+    emissive: 0x78350f,
+    emissiveIntensity: 0.3,
+    metalness: 0.85,
+    roughness: 0.2,
+  });
+  const canopyMat = new THREE.MeshStandardMaterial({
     color: 0x38bdf8,
-    emissive: 0x0284c7,
-    emissiveIntensity: 0.25,
+    emissive: 0x0369a1,
+    emissiveIntensity: 0.28,
     transparent: true,
-    opacity: 0.22,
-    roughness: 0.15,
-    metalness: 0.2,
+    opacity: 0.3,
+    roughness: 0.08,
+    metalness: 0.25,
   });
-  materials.push(cabinMat);
-  const cabinGeo = new THREE.BoxGeometry(1.88, 0.92, 2.75);
-  const cabin = new THREE.Mesh(cabinGeo, cabinMat);
-  cabin.position.set(0, 0.28, -0.15);
-  carGroup.add(cabin);
+  const drlMat = new THREE.MeshStandardMaterial({
+    color: 0xe0f2fe,
+    emissive: 0x38bdf8,
+    emissiveIntensity: 1.8,
+  });
+  const tailMat = new THREE.MeshStandardMaterial({
+    color: 0xf43f5e,
+    emissive: 0xe11d48,
+    emissiveIntensity: 1.5,
+  });
+  materials.push(bodyMat, carbonMat, goldTrimMat, canopyMat, drlMat, tailMat);
 
-  const cabinEdges = new THREE.LineSegments(
-    new THREE.EdgesGeometry(cabinGeo),
-    new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.75 })
+  // 1. Curved Koenigsegg Agera side silhouette extruded along X (+Z = front nose)
+  const bodyShape = new THREE.Shape();
+  bodyShape.moveTo(-2.18, -0.66); // rear diffuser base
+  bodyShape.lineTo(2.16, -0.7);   // front splitter base
+  bodyShape.quadraticCurveTo(2.38, -0.64, 2.28, -0.5); // curved wedge nose tip
+  bodyShape.quadraticCurveTo(1.85, -0.34, 1.15, -0.22); // sweeping front hood
+  bodyShape.lineTo(0.42, -0.15);  // cockpit beltline
+  bodyShape.lineTo(-0.82, -0.11); // rear intake shoulder
+  bodyShape.quadraticCurveTo(-1.62, -0.14, -2.14, -0.24); // sweeping fastback tail
+  bodyShape.lineTo(-2.22, -0.5);  // rear fascia
+  bodyShape.closePath();
+
+  const bodyGeo = new THREE.ExtrudeGeometry(bodyShape, {
+    depth: 1.78,
+    bevelEnabled: true,
+    bevelThickness: 0.11,
+    bevelSize: 0.08,
+    bevelSegments: 4,
+    curveSegments: 16,
+  });
+  bodyGeo.translate(0, 0, -0.89);
+  bodyGeo.rotateY(-Math.PI / 2);
+  const mainBody = new THREE.Mesh(bodyGeo, bodyMat);
+  carGroup.add(mainBody);
+
+  const bodyLines = new THREE.LineSegments(
+    new THREE.EdgesGeometry(bodyGeo, 28),
+    new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.26 })
   );
-  cabinEdges.position.copy(cabin.position);
-  carGroup.add(cabinEdges);
+  carGroup.add(bodyLines);
 
-  // Seats inside cabin (Driver + Reserved + Open)
-  const seatGeo = new THREE.BoxGeometry(0.46, 0.48, 0.44);
-  const seatSpecs: { x: number; z: number; color: number }[] = [
-    { x: -0.45, z: 0.62, color: 0x94a3b8 }, // Driver
-    { x: 0.45, z: 0.62, color: 0xd4b475 },  // Reserved
-    { x: -0.45, z: -0.2, color: 0x34d399 }, // Open
-    { x: 0.45, z: -0.2, color: 0xd4b475 },  // Reserved
-    { x: -0.45, z: -0.95, color: 0x34d399 },// Open
-    { x: 0.45, z: -0.95, color: 0x34d399 }, // Open
-  ];
-  seatSpecs.forEach((s) => {
-    const m = new THREE.MeshStandardMaterial({
+  // Sculpted tapered front & rear wheel-arch haunches (smoothly curved cylinders/capsules)
+  const fenderGeo = new THREE.CylinderGeometry(0.42, 0.45, 0.36, 18, 1, false, 0, Math.PI);
+  fenderGeo.rotateZ(Math.PI / 2);
+  fenderGeo.scale(1.0, 0.58, 1.35);
+  [-0.86, 0.86].forEach((x) => {
+    const frontArch = new THREE.Mesh(fenderGeo, bodyMat);
+    frontArch.position.set(x, -0.45, 1.32);
+    carGroup.add(frontArch);
+
+    const rearArch = new THREE.Mesh(fenderGeo, bodyMat);
+    rearArch.scale.set(1.12, 1.18, 1.12);
+    rearArch.position.set(x * 1.04, -0.42, -1.26);
+    carGroup.add(rearArch);
+  });
+
+  // Tapered lower carbon splitter + contoured side skirts
+  const splitterGeo = new THREE.CylinderGeometry(1.06, 1.14, 0.05, 8);
+  splitterGeo.scale(1.0, 1.0, 2.22);
+  const splitter = new THREE.Mesh(splitterGeo, carbonMat);
+  splitter.position.set(0, -0.73, 0.04);
+  carGroup.add(splitter);
+
+  const frontLipAccent = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.024, 0.06), goldTrimMat);
+  frontLipAccent.position.set(0, -0.7, 2.34);
+  carGroup.add(frontLipAccent);
+
+  // Side dihedral intakes & gold skirt blades
+  [-1.02, 1.02].forEach((x) => {
+    const intake = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.22, 0.9), carbonMat);
+    intake.position.set(x, -0.41, -0.52);
+    carGroup.add(intake);
+
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.028, 1.75), goldTrimMat);
+    blade.position.set(x * 1.02, -0.68, 0.02);
+    carGroup.add(blade);
+  });
+
+  // 2. Signature Koenigsegg Agera Raised Hood Spine & V-Vent Carbon Deck
+  const hoodChannel = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.024, 1.12), goldTrimMat);
+  hoodChannel.position.set(0, -0.15, 1.56);
+  hoodChannel.rotation.x = 0.27;
+  carGroup.add(hoodChannel);
+
+  const engineCover = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.09, 1.32), carbonMat);
+  engineCover.position.set(0, -0.07, -1.32);
+  engineCover.rotation.x = -0.07;
+  carGroup.add(engineCover);
+
+  // 3. Wraparound Fighter-Jet Glass Canopy (Agera helmet-visor greenhouse)
+  const canopyGeo = new THREE.SphereGeometry(0.79, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.56);
+  canopyGeo.scale(1.08, 0.72, 1.62);
+  const canopy = new THREE.Mesh(canopyGeo, canopyMat);
+  canopy.position.set(0, -0.22, 0.06);
+  carGroup.add(canopy);
+
+  const canopyWire = new THREE.LineSegments(
+    new THREE.EdgesGeometry(canopyGeo, 24),
+    new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.78 })
+  );
+  canopyWire.position.copy(canopy.position);
+  carGroup.add(canopyWire);
+
+  // Sleek tapered dorsal intake fairing flowing cleanly from canopy roof into engine deck
+  const spineShape = new THREE.Shape();
+  spineShape.moveTo(0.25, 0.29);
+  spineShape.quadraticCurveTo(-0.35, 0.25, -1.08, 0.02);
+  spineShape.lineTo(-1.08, -0.08);
+  spineShape.lineTo(0.25, 0.14);
+  spineShape.closePath();
+  const spineGeo = new THREE.ExtrudeGeometry(spineShape, { depth: 0.24, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03 });
+  spineGeo.translate(0, 0, -0.12);
+  spineGeo.rotateY(-Math.PI / 2);
+  const roofSpine = new THREE.Mesh(spineGeo, carbonMat);
+  carGroup.add(roofSpine);
+
+  // 4. Dual Hypercar Carbon Bucket Seats visible inside the Agera cockpit
+  const seatBaseGeo = new THREE.BoxGeometry(0.36, 0.12, 0.42);
+  const seatBackGeo = new THREE.BoxGeometry(0.34, 0.38, 0.1);
+  [
+    { x: -0.34, color: 0x94a3b8 }, // Driver seat
+    { x: 0.34, color: 0x34d399 },  // Open passenger seat
+  ].forEach((s) => {
+    const sm = new THREE.MeshStandardMaterial({
       color: s.color,
       emissive: s.color,
-      emissiveIntensity: 0.28,
+      emissiveIntensity: 0.35,
     });
-    materials.push(m);
-    const seat = new THREE.Mesh(seatGeo, m);
-    seat.position.set(s.x, 0.05, s.z);
-    carGroup.add(seat);
+    materials.push(sm);
+    const base = new THREE.Mesh(seatBaseGeo, sm);
+    base.position.set(s.x, -0.22, 0.08);
+    carGroup.add(base);
+
+    const back = new THREE.Mesh(seatBackGeo, sm);
+    back.position.set(s.x, -0.03, -0.1);
+    back.rotation.x = -0.32;
+    carGroup.add(back);
   });
 
-  // Wheels
-  const wheelGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.24, 20);
-  wheelGeo.rotateZ(Math.PI / 2);
-  const wheelMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.5, roughness: 0.6 });
-  materials.push(wheelMat);
+  // 5. Top-Mounted Swan-Neck Carbon Rear Wing + Endplates
+  const wingGeo = new THREE.BoxGeometry(2.08, 0.045, 0.42);
+  const rearWing = new THREE.Mesh(wingGeo, carbonMat);
+  rearWing.position.set(0, 0.26, -2.02);
+  rearWing.rotation.x = -0.12;
+  carGroup.add(rearWing);
+
+  const wingEdge = new THREE.LineSegments(
+    new THREE.EdgesGeometry(wingGeo),
+    new THREE.LineBasicMaterial({ color: 0xd4b475, transparent: true, opacity: 0.88 })
+  );
+  wingEdge.position.copy(rearWing.position);
+  wingEdge.rotation.copy(rearWing.rotation);
+  carGroup.add(wingEdge);
+
+  [-1.04, 1.04].forEach((x) => {
+    const endplate = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.24, 0.54), carbonMat);
+    endplate.position.set(x, 0.2, -2.02);
+    carGroup.add(endplate);
+  });
+
+  [-0.36, 0.36].forEach((x) => {
+    const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.44, 0.14), goldTrimMat);
+    pylon.position.set(x, 0.05, -1.86);
+    pylon.rotation.x = 0.25;
+    carGroup.add(pylon);
+  });
+
+  // 6. Signature Front Swept DRLs, Rear Tail Blades, Diffuser Fins & Center Hex Exhaust
+  [-0.72, 0.72].forEach((x) => {
+    const drl = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.045, 0.34), drlMat);
+    drl.position.set(x, -0.27, 1.94);
+    drl.rotation.y = x > 0 ? -0.38 : 0.38;
+    drl.rotation.x = 0.27;
+    carGroup.add(drl);
+
+    const tailLight = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.06, 0.06), tailMat);
+    tailLight.position.set(x, -0.31, -2.25);
+    tailLight.rotation.z = x > 0 ? 0.12 : -0.12;
+    carGroup.add(tailLight);
+  });
+
+  const exhaustGeo = new THREE.CylinderGeometry(0.14, 0.16, 0.12, 6);
+  exhaustGeo.rotateX(Math.PI / 2);
+  const exhaust = new THREE.Mesh(exhaustGeo, goldTrimMat);
+  exhaust.position.set(0, -0.54, -2.26);
+  carGroup.add(exhaust);
+
+  [-0.68, -0.34, 0.34, 0.68].forEach((x) => {
+    const strake = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.16, 0.28), carbonMat);
+    strake.position.set(x, -0.65, -2.2);
+    carGroup.add(strake);
+  });
+
+  // 7. Forged Aircore 5-Spoke Performance Wheels (staggered front/rear)
+  const wheelMat = new THREE.MeshStandardMaterial({ color: 0x0b1220, metalness: 0.4, roughness: 0.7 });
+  const rimMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.85, roughness: 0.2 });
+  materials.push(wheelMat, rimMat);
+
   [
-    [-1.08, -0.58, 1.3],
-    [1.08, -0.58, 1.3],
-    [-1.08, -0.58, -1.3],
-    [1.08, -0.58, -1.3],
-  ].forEach(([x, y, z]) => {
-    const w = new THREE.Mesh(wheelGeo, wheelMat);
-    w.position.set(x, y, z);
-    carGroup.add(w);
+    { x: -1.03, y: -0.58, z: 1.32, r: 0.36 },
+    { x: 1.03, y: -0.58, z: 1.32, r: 0.36 },
+    { x: -1.08, y: -0.56, z: -1.26, r: 0.38 },
+    { x: 1.08, y: -0.56, z: -1.26, r: 0.38 },
+  ].forEach(({ x, y, z, r }) => {
+    const wheelAssembly = new THREE.Group();
+    wheelAssembly.position.set(x, y, z);
+
+    const tireGeo = new THREE.CylinderGeometry(r, r, 0.26, 26);
+    tireGeo.rotateZ(Math.PI / 2);
+    wheelAssembly.add(new THREE.Mesh(tireGeo, wheelMat));
+
+    const hubGeo = new THREE.CylinderGeometry(r * 0.62, r * 0.62, 0.27, 16);
+    hubGeo.rotateZ(Math.PI / 2);
+    wheelAssembly.add(new THREE.Mesh(hubGeo, carbonMat));
+
+    for (let s = 0; s < 5; s++) {
+      const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.045, r * 1.15), rimMat);
+      spoke.rotation.x = (s * Math.PI) / 5;
+      wheelAssembly.add(spoke);
+    }
+
+    const centerLock = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.29, 8), goldTrimMat);
+    centerLock.rotateZ(Math.PI / 2);
+    wheelAssembly.add(centerLock);
+
+    carGroup.add(wheelAssembly);
   });
 
   root.add(carGroup);
 
   // Elevated 3D Route Arc + Waypoints
   const curve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-3.1, -0.8, 2.1),
-    new THREE.Vector3(-1.4, 1.45, 0.9),
-    new THREE.Vector3(1.2, 1.65, -0.8),
-    new THREE.Vector3(3.1, -0.8, -2.0),
+    new THREE.Vector3(-3.3, -0.82, 2.3),
+    new THREE.Vector3(-1.5, 1.55, 0.9),
+    new THREE.Vector3(1.3, 1.75, -0.8),
+    new THREE.Vector3(3.3, -0.82, -2.2),
   ]);
   const tubeGeo = new THREE.TubeGeometry(curve, 48, 0.035, 8, false);
   const tubeMat = new THREE.MeshBasicMaterial({ color: 0xa78bfa, transparent: true, opacity: 0.85 });
   root.add(new THREE.Mesh(tubeGeo, tubeMat));
 
-  // Waypoint beacons + traveling pulse
   const beaconGeo = new THREE.ConeGeometry(0.18, 0.42, 6);
   const beaconMat = new THREE.MeshStandardMaterial({
     color: 0xd4b475,
@@ -291,8 +475,8 @@ function buildMoimScene(root: THREE.Group): {
   });
   materials.push(beaconMat);
   [
-    new THREE.Vector3(-3.1, -0.65, 2.1),
-    new THREE.Vector3(3.1, -0.65, -2.0),
+    new THREE.Vector3(-3.3, -0.68, 2.3),
+    new THREE.Vector3(3.3, -0.68, -2.2),
   ].forEach((pos) => {
     const b = new THREE.Mesh(beaconGeo, beaconMat);
     b.position.copy(pos);
@@ -311,7 +495,7 @@ function buildMoimScene(root: THREE.Group): {
       const raw = (((t * 0.28) % 1) + 1) % 1;
       const progress = Math.min(0.9999, Math.max(0, raw));
       traveler.position.copy(curve.getPointAt(progress));
-      carGroup.position.y = Math.sin(t * 1.4) * 0.04;
+      carGroup.position.y = Math.sin(t * 1.4) * 0.03;
     },
     setWireframe: (wire: boolean) => {
       materials.forEach((m) => {
